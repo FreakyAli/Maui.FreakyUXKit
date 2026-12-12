@@ -8,18 +8,30 @@ on:
   pull_request:
     branches: [ "master" ]
 
+permissions:
+  contents: read
+
 jobs:
   build-plugin-ci:
 
     runs-on: windows-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Setup .NET
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: '10.0.x'
+        dotnet-version: '11.0.x'
+
     - name: Restore
       run: dotnet workload restore Maui.FreakyUXKit\Maui.FreakyUXKit.sln
+
+    # .NET 11 for Android targets API 37; make sure the runner's Android SDK has it (no-op if already installed).
+    - name: Install Android dependencies
+      shell: pwsh
+      run: dotnet build Maui.FreakyUXKit\Maui.FreakyUXKit\Maui.FreakyUXKit.csproj -t:InstallAndroidDependencies -f net11.0-android "-p:AndroidSdkDirectory=$env:ANDROID_HOME" -p:AcceptAndroidSDKLicenses=True
+
     - name: Build
       run: dotnet build Maui.FreakyUXKit\Maui.FreakyUXKit.sln -c Release
+    - name: Test
+      run: dotnet test Maui.FreakyUXKit\Maui.FreakyUXKit.Tests\Maui.FreakyUXKit.Tests.csproj -c Release
