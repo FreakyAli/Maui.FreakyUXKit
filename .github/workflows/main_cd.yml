@@ -12,6 +12,7 @@ jobs:
 
     permissions:
       contents: read
+      id-token: write
 
     steps:
       - uses: actions/checkout@v7
@@ -53,6 +54,12 @@ jobs:
         run: |
           dotnet pack Maui.FreakyUXKit\Maui.FreakyUXKit\Maui.FreakyUXKit.csproj -c Release -p:PackageVersion=${{ steps.get_version.outputs.version_without_v }}
 
+      - name: NuGet Trusted Publishing login
+        id: login
+        uses: nuget/login@v1
+        with:
+          user: FreakyAli
+
       - name: Push NuGet package
         shell: pwsh
         run: |
@@ -65,4 +72,4 @@ jobs:
             throw "Expected exactly one matching .nupkg, found $($nupkgs.Count)"
           }
 
-          dotnet nuget push $nupkgs[0].FullName -s https://api.nuget.org/v3/index.json -k ${{ secrets.NUGET_API_KEY }}
+          dotnet nuget push $nupkgs[0].FullName -s https://api.nuget.org/v3/index.json --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
